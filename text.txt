@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SkyLane 2050 — Dubai Autonomous Airspace &amp; Freight Coordinator</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (ZERO EXTERNAL DEPENDENCIES FOR IPAD SAFARI)
+       ========================================================================== */
+    :root {
+      --bg-base: #060b16;
+      --bg-panel: #0d1526;
+      --bg-card: #121d33;
+      --bg-card-hover: #182744;
+      --border-subtle: rgba(56, 189, 248, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #22d3ee;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
+      --accent-purple: #a855f7;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    /* ==========================================================================
+       2. TOP NAVIGATION BAR & SIMULATION BADGE
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 11, 22, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee 0%, #2563eb 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 18px rgba(34, 211, 238, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .brand-title span {
+      color: var(--accent-cyan);
+    }
+
+    .sim-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+
+    .sim-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fbbf24;
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .nav-tabs {
+        width: auto;
+      }
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 11px 16px;
+      min-height: 44px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-tab.active {
+      background: var(--accent-cyan);
+      color: #04101f;
+      box-shadow: 0 2px 12px rgba(34, 211, 238, 0.35);
+    }
+
+    /* ==========================================================================
+       3. SYSTEM TELEMETRY STRIP & MAIN LAYOUT
+       ========================================================================== */
+    .status-strip {
+      background: rgba(13, 21, 38, 0.88);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 9px 16px;
+      font-size: 12px;
+    }
+
+    .status-strip-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      flex-shrink: 0;
+    }
+
+    .status-dot.warning { background: var(--accent-amber); }
+    .status-dot.emergency { background: var(--accent-red); animation: pulseGlow 0.9s infinite; }
+
+    .container {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* ==========================================================================
+       4. VIEW 1: COMMAND MAP GRID & INTERACTIVE CANVAS
+       ========================================================================== */
+    .command-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 960px) {
+      .command-grid {
+        grid-template-columns: 1.55fr 1fr;
+      }
+    }
+
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(6, 11, 22, 0.75);
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* Responsive Canvas Container */
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 290px;
+      background: #050a14;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    #dubaiCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .canvas-overlay-pill {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(6, 11, 22, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .tag-mono {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Selected Unit Telemetry Box */
+    .telemetry-box {
+      margin-top: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (min-width: 540px) {
+      .telemetry-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .tele-cell {
+      background: rgba(6, 11, 22, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .tele-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    /* Right Control Stack */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .quick-dispatch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .dispatch-btn {
+      min-height: 58px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .dispatch-btn .btn-main {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .dispatch-btn .btn-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .btn-med {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.26), rgba(153, 27, 27, 0.35));
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+    .btn-med.active-case {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-pol {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.26), rgba(30, 64, 175, 0.35));
+      border-color: rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+    }
+    .btn-pol.active-case {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+    }
+
+    .btn-civ {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(146, 64, 14, 0.35));
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    .btn-civ.active-case {
+      background: linear-gradient(135deg, #d97706, #92400e);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-all {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.26), rgba(107, 33, 168, 0.35));
+      border-color: rgba(168, 85, 247, 0.55);
+      color: #d8b4fe;
+    }
+    .btn-all.active-case {
+      background: linear-gradient(135deg, #9333ea, #6b21a8);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+    }
+
+    .active-dispatch-bar {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .active-dispatch-bar.visible {
+      display: block;
+    }
+
+    .clear-btn {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .clear-btn:hover {
+      background: #334155;
+    }
+
+    /* Weather & Human Override Toggle Buttons */
+    .toggle-action-btn {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .btn-weather {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .btn-weather.active {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-lock {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .btn-lock.active {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+    }
+
+    .pill-state {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .weather-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* ==========================================================================
+       5. VIEW 2: DEDICATED EMERGENCY TRIAGE CONSOLE
+       ========================================================================== */
+    .emergency-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .emergency-layout {
+        grid-template-columns: 1.3fr 1fr;
+      }
+    }
+
+    .incident-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .incident-cards {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .incident-card {
+      min-height: 116px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .incident-card:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .incident-card.selected {
+      border-width: 2px;
+      border-color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.14);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.25);
+    }
+
+    .incident-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .agency-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    /* Audio Waveform Visualizer */
+    .waveform-box {
+      background: #060b16;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .waveform-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      height: 54px;
+      margin: 14px 0;
+    }
+
+    .wave-bar {
+      width: 6px;
+      height: 10px;
+      border-radius: 999px;
+      background: #334155;
+      transition: height 0.15s ease, background 0.2s ease;
+    }
+
+    .waveform-bars.active .wave-bar {
+      background: var(--accent-red);
+      animation: waveBounce 0.65s ease-in-out infinite alternate;
+    }
+
+    @keyframes waveBounce {
+      0% { height: 10px; background: #22d3ee; }
+      50% { height: 46px; background: #ef4444; }
+      100% { height: 22px; background: #f59e0b; }
+    }
+
+    /* ==========================================================================
+       6. VIEW 3: CITIZEN COMPANION APP PREVIEW
+       ========================================================================== */
+    .citizen-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .citizen-layout {
+        grid-template-columns: 1fr 1.1fr;
+      }
+    }
+
+    .phone-frame {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      background: #070d1a;
+      border: 3px solid #1e293b;
+      border-radius: 32px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .phone-notch {
+      width: 96px;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      margin: 0 auto 14px auto;
+    }
+
+    .neighborhood-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .zone-pill {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .zone-pill.active {
+      background: var(--accent-cyan);
+      color: #04101f;
+      border-color: var(--accent-cyan);
+    }
+
+    .noise-card {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 78%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #22d3ee);
+      transition: width 0.4s ease;
+    }
+
+    .report-btn {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22d3ee, #0284c7);
+      color: #04101f;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .feedback-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .feedback-banner.visible {
+      display: block;
+    }
+
+    /* ==========================================================================
+       7. BOTTOM RESPONSIBLE AI SAFEGUARDS STRIP
+       ========================================================================== */
+    .safeguards-footer {
+      max-width: 1320px;
+      width: 100%;
+      margin: 8px auto 24px auto;
+      padding: 0 16px;
+    }
+
+    .safeguards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .safeguards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .safeguards-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .safeguard-item {
+      background: rgba(6, 11, 22, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .safeguard-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .safeguard-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .safeguard-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       TOP HEADER & TOUCH NAVIGATION TABS
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#04101f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-title">SKYLANE <span>2050</span></span>
+            <span class="sim-badge"><span class="sim-dot"></span>SIMULATION MODE — NO REAL CALLS PLACED</span>
+          </div>
+          <div class="brand-sub">Dubai Autonomous Airspace &amp; Freight Corridor Coordinator</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="SkyLane 2050 Views">
+        <button type="button" class="nav-tab active" data-view="command" id="tabCommand">Command Map</button>
+        <button type="button" class="nav-tab" data-view="emergency" id="tabEmergency">Emergency Dispatch</button>
+        <button type="button" class="nav-tab" data-view="citizen" id="tabCitizen">Citizen App</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Live Status Banner -->
+  <div class="status-strip">
+    <div class="status-strip-inner">
+      <div class="status-indicator">
+        <span class="status-dot" id="globalStatusDot"></span>
+        <span id="globalStatusText">NOMINAL OPERATIONS: 6 autonomous drones &amp; 3 freight pods active across Dubai corridors.</span>
+      </div>
+      <div style="font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700;" id="dubaiTimeLabel">DXB 2050 • LIVE GRID</div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE CONTAINER
+       ======================================================================== -->
+  <main class="container">
+
+    <!-- ======================================================================
+         VIEW 1: COMMAND MAP & REAL-TIME CONTROLS
+         ====================================================================== -->
+    <section id="view-command" class="view-section active">
+      <div class="command-grid">
+
+        <!-- Left Column: Interactive Dubai Airspace Canvas & Selected Telemetry -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Dubai 3D-Isometric Airspace &amp; Freight Grid</div>
+              <div class="panel-subtitle">Tap any moving drone or freight pod on the map to inspect its encrypted transponder.</div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:#10b981;"></span>Air Corridor A</span>
+              <span class="legend-item"><span class="swatch" style="background:#22d3ee;"></span>Freight Lane B</span>
+              <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Emergency Lane</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrapper" id="canvasContainer">
+            <canvas id="dubaiCanvas"></canvas>
+            <div class="canvas-overlay-pill">
+              <span class="tag-mono" id="aiFeedTag">AI CONDUCTOR</span>
+              <span id="aiFeedText" style="color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                Maintaining 180m safe separation buffer across Downtown &amp; Marina sky-lanes.
+              </span>
+            </div>
+          </div>
+
+          <!-- Selected Vehicle Telemetry Card -->
+          <div class="telemetry-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span style="font-size:12px; font-weight:800; color:#ffffff;">Selected Unit Telemetry: <span id="selUnitName" style="color:var(--accent-cyan); font-family:var(--font-mono);">DRONE-A321</span></span>
+              <span class="tag-mono" id="selUnitStatus">ENCRYPTED TRANSPONDER • NO VIDEO</span>
+            </div>
+            <div class="telemetry-grid">
+              <div class="tele-cell">
+                <div class="tele-label">Altitude / Tier</div>
+                <div class="tele-val" id="selUnitAlt">120m Sky-A</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Ground Speed</div>
+                <div class="tele-val" id="selUnitSpeed">68 km/h</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Clean Battery</div>
+                <div class="tele-val" id="selUnitBattery" style="color:#10b981;">91% Solar</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Mission Cargo</div>
+                <div class="tele-val" id="selUnitCargo" style="font-family:var(--font-sans); font-size:12px;">Medical Cold-Box</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Touch Controls (Emergency Quick Cases, Weather, Corridor Lock) -->
+        <div class="controls-stack">
+
+          <!-- Quick Case Dispatch Card -->
+          <div class="panel-card">
+            <div class="section-kicker">
+              <span>Quick Case Emergency Preemption</span>
+              <span style="color:#fcd34d;">SIMULATION ONLY</span>
+            </div>
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+              Tap an incident case to simulate automated agency routing and clear the red priority lane.
+            </p>
+
+            <div class="quick-dispatch-grid">
+              <button type="button" class="dispatch-btn btn-med" data-case="medical" id="quickBtn-medical">
+                <span class="btn-main">Medical (SIM 998)</span>
+                <span class="btn-sub">Dubai Ambulance</span>
+              </button>
+
+              <button type="button" class="dispatch-btn btn-pol" data-case="police" id="quickBtn-police">
+                <span class="btn-main">Police/Security (SIM 999)</span>
+                <span class="btn-sub">Dubai Police Patrol</span>
+              </button>
+
+              <button type="button" class="dispatch-btn btn-civ" data-case="civil" id="quickBtn-civil">
+                <span class="btn-main">Civil Defense (SIM 997)</span>
+                <span class="btn-sub">Fire &amp; Rescue Unit</span>
+              </button>
+
+              <button type="button" class="dispatch-btn btn-all" data-case="multi" id="quickBtn-multi">
+                <span class="btn-main">Multi-Agency (ALL)</span>
+                <span class="btn-sub">998 + 999 + 997 Joint</span>
+              </button>
+            </div>
+
+            <!-- Live Simulated Dispatch Status Bar -->
+            <div class="active-dispatch-bar" id="quickDispatchStatus">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span style="font-size:12px; font-weight:800; color:#fecaca;" id="quickDispatchTitle">SIMULATED LINK: 998 AMBULANCE</span>
+                <span class="tag-mono" style="background:rgba(239,68,68,0.25); color:#fecaca; border-color:rgba(239,68,68,0.5);">NO REAL CALL</span>
+              </div>
+              <p style="font-size:12px; color:#f1f5f9; margin-top:4px;" id="quickDispatchDesc">
+                Priority red corridor cleared across Downtown Dubai. Commercial drones rerouted safely.
+              </p>
+              <button type="button" class="clear-btn" id="quickClearEmergencyBtn">Clear Emergency &amp; Resume Normal Lanes</button>
+            </div>
+          </div>
+
+          <!-- Weather Adaptation & Human-in-the-Loop Override Card -->
+          <div class="panel-card">
+            <div class="section-kicker">
+              <span>Weather &amp; Human Oversight Controls</span>
+              <span id="weatherBadgeText" style="color:var(--accent-green);">CLEAR 28°C</span>
+            </div>
+
+            <button type="button" class="toggle-action-btn btn-weather" id="weatherToggleBtn">
+              <div>
+                <div>Simulate Wind / Dust Storm</div>
+                <div style="font-size:11px; font-weight:500; opacity:0.85;">Shifts drones to sheltered low-altitude paths</div>
+              </div>
+              <span class="pill-state" id="weatherStatePill">OFF</span>
+            </button>
+
+            <div class="weather-metrics">
+              <div class="tele-cell">
+                <div class="tele-label">Temp / Wind</div>
+                <div class="tele-val" id="weatherTempWind">28°C / 10 km/h</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Dust Advisory</div>
+                <div class="tele-val" id="weatherDustLevel" style="color:#10b981;">Clear (24 AQI)</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label">Flight Altitude</div>
+                <div class="tele-val" id="weatherAltMode">Standard 120m</div>
+              </div>
+            </div>
+
+            <div style="height:12px;"></div>
+
+            <button type="button" class="toggle-action-btn btn-lock" id="corridorLockBtn">
+              <div>
+                <div>Human-in-the-Loop Corridor Lock</div>
+                <div style="font-size:11px; font-weight:500; opacity:0.85;">Dubai Civil Aviation manual airspace hold</div>
+              </div>
+              <span class="pill-state" id="lockStatePill">UNLOCKED</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 2: DEDICATED EMERGENCY DISPATCH TRIAGE CONSOLE
+         ====================================================================== -->
+    <section id="view-emergency" class="view-section">
+      <div class="emergency-layout">
+
+        <!-- Left: 4 Interactive Incident Cards -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Emergency Triage &amp; Automated Corridor Preemption</div>
+              <div class="panel-subtitle">Select an incident scenario to simulate priority routing. <strong style="color:#fcd34d;">SIMULATION ONLY — NO REAL CALLS PLACED.</strong></div>
+            </div>
+          </div>
+
+          <div class="incident-cards">
+            <button type="button" class="incident-card" data-case="medical" id="cardCase-medical">
+              <div class="incident-top">
+                <span class="agency-code" style="background:rgba(239,68,68,0.2); color:#fca5a5;">SIM 998 • AMBULANCE</span>
+                <span style="font-family:var(--font-mono); font-size:11px; color:#94a3b8;">ETA -11.5m</span>
+              </div>
+              <div>
+                <div style="font-size:15px; font-weight:800; color:#ffffff;">Medical Heat Stress</div>
+                <div style="font-size:12px; color:#94a3b8; margin-top:3px;">Clears Marina → Downtown Trauma Air Ambulance corridor.</div>
+              </div>
+            </button>
+
+            <button type="button" class="incident-card" data-case="police" id="cardCase-police">
+              <div class="incident-top">
+                <span class="agency-code" style="background:rgba(59,130,246,0.2); color:#93c5fd;">SIM 999 • POLICE</span>
+                <span style="font-family:var(--font-mono); font-size:11px; color:#94a3b8;">ETA -9.0m</span>
+              </div>
+              <div>
+                <div style="font-size:15px; font-weight:800; color:#ffffff;">Airspace / Traffic Breach</div>
+                <div style="font-size:12px; color:#94a3b8; margin-top:3px;">Locks DXB Hub → Downtown corridor for Dubai Police patrol drones.</div>
+              </div>
+            </button>
+
+            <button type="button" class="incident-card" data-case="civil" id="cardCase-civil">
+              <div class="incident-top">
+                <span class="agency-code" style="background:rgba(245,158,11,0.2); color:#fcd34d;">SIM 997 • CIVIL DEFENSE</span>
+                <span style="font-family:var(--font-mono); font-size:11px; color:#94a3b8;">ETA -13.5m</span>
+              </div>
+              <div>
+                <div style="font-size:15px; font-weight:800; color:#ffffff;">Fire / Hazmat Rescue</div>
+                <div style="font-size:12px; color:#94a3b8; margin-top:3px;">Opens Port Jebel Ali thermal inspection &amp; rescue lane.</div>
+              </div>
+            </button>
+
+            <button type="button" class="incident-card" data-case="multi" id="cardCase-multi">
+              <div class="incident-top">
+                <span class="agency-code" style="background:rgba(168,85,247,0.22); color:#d8b4fe;">SIM 998+999+997 • JOINT</span>
+                <span style="font-family:var(--font-mono); font-size:11px; color:#94a3b8;">ETA -18.5m</span>
+              </div>
+              <div>
+                <div style="font-size:15px; font-weight:800; color:#ffffff;">Multi-Vehicle Incident</div>
+                <div style="font-size:12px; color:#94a3b8; margin-top:3px;">Simultaneous joint priority preemption across all Dubai hubs.</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live Audio Waveform Visualizer & Simulation Telemetry -->
+        <div class="panel-card">
+          <div class="section-kicker">
+            <span>Simulated Dispatch Link Console</span>
+            <span style="color:#fcd34d;">NO REAL CALLS PLACED</span>
+          </div>
+
+          <div class="waveform-box">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:13px; font-weight:800; color:#ffffff;" id="emConsoleHeader">STANDBY — SELECT AN INCIDENT</span>
+              <span class="tag-mono" id="emConsoleBadge">IDLE</span>
+            </div>
+
+            <div class="waveform-bars" id="waveformBars" aria-hidden="true">
+              <div class="wave-bar" style="animation-delay:0.05s"></div>
+              <div class="wave-bar" style="animation-delay:0.15s"></div>
+              <div class="wave-bar" style="animation-delay:0.25s"></div>
+              <div class="wave-bar" style="animation-delay:0.10s"></div>
+              <div class="wave-bar" style="animation-delay:0.30s"></div>
+              <div class="wave-bar" style="animation-delay:0.20s"></div>
+              <div class="wave-bar" style="animation-delay:0.35s"></div>
+              <div class="wave-bar" style="animation-delay:0.12s"></div>
+              <div class="wave-bar" style="animation-delay:0.28s"></div>
+              <div class="wave-bar" style="animation-delay:0.08s"></div>
+              <div class="wave-bar" style="animation-delay:0.22s"></div>
+              <div class="wave-bar" style="animation-delay:0.18s"></div>
+            </div>
+
+            <p style="font-family:var(--font-mono); font-size:12px; color:#cbd5e1; text-align:center;" id="emConsoleTranscript">
+              Tap any emergency scenario card on the left to test automated corridor preemption.
+            </p>
+          </div>
+
+          <div class="telemetry-grid" style="grid-template-columns: 1fr 1fr; margin-top:12px;">
+            <div class="tele-cell">
+              <div class="tele-label">Estimated Time Saved</div>
+              <div class="tele-val" style="font-size:20px; color:#10b981;" id="emTimeSavedVal">0.0 min</div>
+            </div>
+            <div class="tele-cell">
+              <div class="tele-label">Commercial Drones Rerouted</div>
+              <div class="tele-val" style="font-size:20px; color:#22d3ee;" id="emReroutedVal">0 units</div>
+            </div>
+          </div>
+
+          <button type="button" class="clear-btn" id="endSimulationBtn" style="margin-top:14px; background:rgba(239,68,68,0.2); border-color:rgba(239,68,68,0.5);">
+            End Simulation &amp; Restore Airspace
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         VIEW 3: CITIZEN COMPANION APP PREVIEW
+         ====================================================================== -->
+    <section id="view-citizen" class="view-section">
+      <div class="citizen-layout">
+
+        <!-- Left: Neighborhood Selector & Fairness Info -->
+        <div class="panel-card">
+          <div class="section-kicker">
+            <span>Public Transparency Portal</span>
+            <span>DUBAI 2050</span>
+          </div>
+          <div class="panel-title">Citizen &amp; Tourist Companion App</div>
+          <p style="font-size:13px; color:var(--text-muted); margin-top:6px;">
+            Residents and visitors can inspect live neighborhood noise fairness scores, track solar smart-locker deliveries, and request quiet-corridor adjustments without any personal camera tracking.
+          </p>
+
+          <div style="margin-top:16px;">
+            <div class="tele-label">Select Dubai Neighborhood</div>
+            <div class="neighborhood-pills" id="neighborhoodPills">
+              <button type="button" class="zone-pill active" data-zone="Downtown Dubai">Downtown Dubai</button>
+              <button type="button" class="zone-pill" data-zone="Dubai Marina">Dubai Marina</button>
+              <button type="button" class="zone-pill" data-zone="Al Barsha">Al Barsha</button>
+              <button type="button" class="zone-pill" data-zone="Deira">Deira</button>
+            </div>
+          </div>
+
+          <div class="telemetry-box" style="margin-top:16px;">
+            <div style="font-size:12px; font-weight:800; color:#ffffff;">How SkyLane Protects Residents</div>
+            <ul style="font-size:12px; color:#cbd5e1; margin-top:8px; padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+              <li><strong>Automated Route Rotation:</strong> AI spreads drone paths evenly so no street suffers constant overhead noise.</li>
+              <li><strong>Night Curfew Enforcement:</strong> Residential flyovers pause between 22:00 and 07:00 except for 998/999/997 emergencies.</li>
+              <li><strong>Anonymous QR Pickup:</strong> Smart lockers verify deliveries via encrypted tokens—zero facial recognition.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right: Interactive Mobile Phone Frame -->
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="font-size:11px; color:var(--accent-cyan); font-weight:700;">SKYLANE CITIZEN</div>
+              <div style="font-size:17px; font-weight:800; color:#ffffff;" id="citizenZoneHeading">Downtown Dubai</div>
+            </div>
+            <span class="tag-mono" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border-color:rgba(16,185,129,0.4);">ACTIVE</span>
+          </div>
+
+          <!-- Quiet-Zone Status Card -->
+          <div class="noise-card">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:12px; font-weight:700; color:#a7f3d0;">Local Quiet-Zone Status</span>
+              <span style="font-family:var(--font-mono); font-size:12px; font-weight:800; color:#34d399;" id="citizenNoiseBadge">Low Noise — Green</span>
+            </div>
+            <div style="font-size:22px; font-weight:800; color:#ffffff; margin-top:6px;" id="citizenDbValue">41 dB <span style="font-size:12px; font-weight:500; color:#cbd5e1;">(Ambient Library Quiet)</span></div>
+            <div style="font-size:11px; color:#a7f3d0; margin-top:4px;" id="citizenCurfewNote">Quiet Hours Active: 22:00 – 07:00 • Fairness Score: 96/100</div>
+          </div>
+
+          <!-- Live Drone Locker Arrival Tracker -->
+          <div class="telemetry-box" style="margin-top:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:11px;">
+              <span style="font-family:var(--font-mono); color:var(--text-muted);" id="citizenLockerId">SOLAR LOCKER #DT-04</span>
+              <span style="color:var(--accent-cyan); font-weight:800;" id="citizenEtaText">Arriving in 3 min</span>
+            </div>
+            <div style="font-size:14px; font-weight:800; color:#ffffff; margin-top:4px;" id="citizenPackageTitle">Pharmacy &amp; Essentials Drone Pod</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="citizenProgressFill"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
+              <span>Hub Dispatch</span>
+              <span style="color:#10b981; font-weight:700;">Low-Noise Glide Path</span>
+            </div>
+          </div>
+
+          <!-- Report Noise / Request Quiet Corridor Button -->
+          <button type="button" class="report-btn" id="reportNoiseBtn">
+            Report Noise / Request Quiet Corridor
+          </button>
+
+          <div class="feedback-banner" id="citizenFeedbackBanner">
+            Confirmed: Your quiet-corridor request for <span id="feedbackZoneSpan">Downtown Dubai</span> has been logged. AI routing has shifted nearby commercial drones to high-altitude bypass lanes.
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       BOTTOM RESPONSIBLE AI SAFEGUARDS STRIP
+       ======================================================================== -->
+  <footer class="safeguards-footer">
+    <div class="safeguards-grid">
+      <div class="safeguard-item">
+        <div class="safeguard-icon" style="background:rgba(239,68,68,0.18); color:#fca5a5;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="safeguard-title">Safety First Preemption</div>
+          <div class="safeguard-desc">Hard-coded rules instantly yield commercial drones to 998, 999 &amp; 997 responders.</div>
+        </div>
+      </div>
+
+      <div class="safeguard-item">
+        <div class="safeguard-icon" style="background:rgba(34,211,238,0.18); color:#22d3ee;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="safeguard-title">Encrypted Transponders (No Video)</div>
+          <div class="safeguard-desc">Tracks anonymous IDs &amp; LiDAR only—zero residential camera surveillance.</div>
+        </div>
+      </div>
+
+      <div class="safeguard-item">
+        <div class="safeguard-icon" style="background:rgba(16,185,129,0.18); color:#34d399;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+            <line x1="9" y1="9" x2="9.01" y2="9"/>
+            <line x1="15" y1="9" x2="15.01" y2="9"/>
+          </svg>
+        </div>
+        <div>
+          <div class="safeguard-title">Algorithmic Noise Fairness</div>
+          <div class="safeguard-desc">Balances sky-lanes across neighborhoods and enforces night quiet curfews.</div>
+        </div>
+      </div>
+
+      <div class="safeguard-item">
+        <div class="safeguard-icon" style="background:rgba(245,158,11,0.18); color:#fcd34d;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div>
+          <div class="safeguard-title">Human Oversight Control</div>
+          <div class="safeguard-desc">Dubai Civil Aviation &amp; RTA operators hold one-tap manual override lock.</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       SELF-CONTAINED JAVASCRIPT ENGINE (IPAD SAFARI TOUCH & CANVAS ANIMATION)
+       ======================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------------------
+         APPLICATION STATE
+         ---------------------------------------------------------------------- */
+      const state = {
+        activeView: "command",
+        emergencyCase: null, // null | 'medical' | 'police' | 'civil' | 'multi'
+        weatherStorm: false,
+        corridorLocked: false,
+        selectedUnitId: "DRONE-A321",
+        citizenZone: "Downtown Dubai",
+        rotorAngle: 0,
+        pulsePhase: 0
+      };
+
+      /* Emergency Case Metadata (Strictly Simulated) */
+      const EMERGENCY_CASES = {
+        medical: {
+          title: "SIMULATED LINK: 998 DUBAI AMBULANCE",
+          shortLabel: "Medical (SIM 998)",
+          desc: "Air Ambulance priority corridor cleared (Marina → Downtown Trauma). Commercial drones held safely.",
+          timeSaved: "11.5 min",
+          rerouted: "18 units"
+        },
+        police: {
+          title: "SIMULATED LINK: 999 DUBAI POLICE",
+          shortLabel: "Police/Security (SIM 999)",
+          desc: "Dubai Police patrol drone corridor locked (DXB Hub → Downtown). Non-essential traffic yielded.",
+          timeSaved: "9.0 min",
+          rerouted: "14 units"
+        },
+        civil: {
+          title: "SIMULATED LINK: 997 CIVIL DEFENSE",
+          shortLabel: "Civil Defense (SIM 997)",
+          desc: "Thermal fire & rescue corridor cleared to Port Jebel Ali. Adjacent freight lanes paused.",
+          timeSaved: "13.5 min",
+          rerouted: "21 units"
+        },
+        multi: {
+          title: "SIMULATED JOINT LINK: 998 + 999 + 997",
+          shortLabel: "Multi-Agency (ALL)",
+          desc: "Citywide joint emergency preemption active across Downtown, Marina & Port Jebel Ali.",
+          timeSaved: "18.5 min",
+          rerouted: "42 units"
+        }
+      };
+
+      /* Neighborhood Data for Citizen App */
+      const NEIGHBORHOOD_DATA = {
+        "Downtown Dubai": {
+          badge: "Low Noise — Green",
+          db: "41 dB",
+          curfew: "Quiet Hours Active: 22:00 – 07:00 • Fairness Score: 96/100",
+          locker: "SOLAR LOCKER #DT-04",
+          eta: "Arriving in 3 min",
+          pkg: "Pharmacy & Essentials Drone Pod",
+          progress: "82%"
+        },
+        "Dubai Marina": {
+          badge: "Low Noise — Green",
+          db: "44 dB",
+          curfew: "Coastal Breeze Routing Active • Fairness Score: 93/100",
+          locker: "SOLAR LOCKER #MR-11",
+          eta: "Arriving in 5 min",
+          pkg: "Fresh Groceries Autonomous Pod",
+          progress: "64%"
+        },
+        "Al Barsha": {
+          badge: "Ultra Quiet — Green",
+          db: "38 dB",
+          curfew: "Residential Buffer Shield ON • Fairness Score: 98/100",
+          locker: "SOLAR LOCKER #AB-07",
+          eta: "Arriving in 2 min",
+          pkg: "School & Tech Parcel Drone",
+          progress: "90%"
+        },
+        "Deira": {
+          badge: "Balanced — Green",
+          db: "45 dB",
+          curfew: "Creek Bypass Corridor Active • Fairness Score: 92/100",
+          locker: "SOLAR LOCKER #DR-02",
+          eta: "Arriving in 6 min",
+          pkg: "Express Courier Sky-Pod",
+          progress: "55%"
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         CANVAS SETUP & VEHICLES (NORMALIZED 0..1 COORDINATES FOR RESPONSIVENESS)
+         ---------------------------------------------------------------------- */
+      const canvas = document.getElementById("dubaiCanvas");
+      const ctx = canvas.getContext("2d");
+
+      /* Key Dubai Landmarks (Normalized X, Y) */
+      const HUBS = [
+        { id: "DXB", name: "DXB Airport", x: 0.78, y: 0.22, color: "#38bdf8" },
+        { id: "DT",  name: "Downtown / Burj Khalifa", x: 0.56, y: 0.42, color: "#22d3ee" },
+        { id: "MR",  name: "Dubai Marina", x: 0.30, y: 0.63, color: "#38bdf8" },
+        { id: "JA",  name: "Port Jebel Ali", x: 0.14, y: 0.84, color: "#06b6d4" }
+      ];
+
+      /* Three Main Corridors */
+      const LANES = {
+        airA: [
+          { x: 0.78, y: 0.22 },
+          { x: 0.56, y: 0.42 },
+          { x: 0.30, y: 0.63 }
+        ],
+        airSheltered: [
+          { x: 0.82, y: 0.34 },
+          { x: 0.62, y: 0.54 },
+          { x: 0.36, y: 0.74 }
+        ],
+        freightB: [
+          { x: 0.14, y: 0.84 },
+          { x: 0.30, y: 0.63 },
+          { x: 0.56, y: 0.42 }
+        ],
+        emergency: [
+          { x: 0.78, y: 0.22 },
+          { x: 0.56, y: 0.42 },
+          { x: 0.30, y: 0.63 },
+          { x: 0.14, y: 0.84 }
+        ]
+      };
+
+      /* Animated Drones & Freight Pods */
+      const vehicles = [
+        { id: "DRONE-A321", kind: "drone", lane: "airA", t: 0.12, speed: 0.0022, alt: "120m Sky-A", kmh: "68 km/h", bat: "91% Solar", cargo: "Medical Cold-Box", sx: 0, sy: 0 },
+        { id: "DRONE-B104", kind: "drone", lane: "airA", t: 0.54, speed: 0.0019, alt: "120m Sky-A", kmh: "64 km/h", bat: "86% Solar", cargo: "Express Retail", sx: 0, sy: 0 },
+        { id: "DRONE-C809", kind: "drone", lane: "airA", t: 0.84, speed: 0.0024, alt: "110m Sky-A", kmh: "72 km/h", bat: "95% Solar", cargo: "Lab Diagnostics", sx: 0, sy: 0 },
+        { id: "POD-X500",   kind: "pod",   lane: "freightB", t: 0.20, speed: 0.0014, alt: "Ground Lane B", kmh: "48 km/h", bat: "88% Grid", cargo: "Port Container #14", sx: 0, sy: 0 },
+        { id: "POD-X712",   kind: "pod",   lane: "freightB", t: 0.68, speed: 0.0015, alt: "Ground Lane B", kmh: "50 km/h", bat: "82% Grid", cargo: "Agro-Farm Supply", sx: 0, sy: 0 },
+        { id: "RESCUE-998", kind: "emergency", lane: "emergency", t: 0.05, speed: 0.0042, alt: "150m Priority", kmh: "115 km/h", bat: "100% Priority", cargo: "Emergency Responder", sx: 0, sy: 0 }
+      ];
+
+      /* Dust Storm Particle Pool */
+      const dustParticles = Array.from({ length: 48 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        len: 0.03 + Math.random() * 0.05,
+        speed: 0.006 + Math.random() * 0.008,
+        alpha: 0.25 + Math.random() * 0.45
+      }));
+
+      /* Resize Canvas Crisp for Retina / iPad Displays */
+      function resizeCanvas() {
+        const container = document.getElementById("canvasContainer");
+        if (!container) return;
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+
+      /* Helper: Point along multi-segment polyline */
+      function getPointOnPath(pts, t) {
+        const segCount = pts.length - 1;
+        const scaled = Math.max(0, Math.min(0.9999, t)) * segCount;
+        const idx = Math.floor(scaled);
+        const localT = scaled - idx;
+        const p0 = pts[idx];
+        const p1 = pts[idx + 1];
+        return {
+          x: p0.x + (p1.x - p0.x) * localT,
+          y: p0.y + (p1.y - p0.y) * localT
+        };
+      }
+
+      /* Draw Stylized Dubai Map & Animated Vehicles */
+      function renderCanvas() {
+        const container = document.getElementById("canvasContainer");
+        const w = container.clientWidth || 640;
+        const h = container.clientHeight || 400;
+
+        ctx.clearRect(0, 0, w, h);
+
+        /* 1. Background & Arabian Gulf Coastline */
+        ctx.fillStyle = "#060c18";
+        ctx.fillRect(0, 0, w, h);
+
+        /* Sea polygon (top-left) */
+        const seaGrad = ctx.createLinearGradient(0, 0, w * 0.55, h * 0.55);
+        seaGrad.addColorStop(0, "#0c2744");
+        seaGrad.addColorStop(1, "#061122");
+        ctx.fillStyle = seaGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w * 0.68, 0);
+        ctx.bezierCurveTo(w * 0.56, h * 0.22, w * 0.34, h * 0.45, 0, h * 0.76);
+        ctx.closePath();
+        ctx.fill();
+
+        /* Coastline glow */
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.68, 0);
+        ctx.bezierCurveTo(w * 0.56, h * 0.22, w * 0.34, h * 0.45, 0, h * 0.76);
+        ctx.stroke();
+
+        /* Stylized Palm Jumeirah Ring */
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(w * 0.27, h * 0.46, Math.min(w, h) * 0.055, 0, Math.PI * 2);
+        ctx.stroke();
+
+        /* Dubai Creek Inlet */
+        ctx.strokeStyle = "rgba(29, 78, 216, 0.45)";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(w * 0.64, h * 0.06);
+        ctx.quadraticCurveTo(w * 0.69, h * 0.20, w * 0.61, h * 0.31);
+        ctx.stroke();
+
+        /* Subtle Isometric City Grid Lines */
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.06)";
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 10; i++) {
+          ctx.beginPath();
+          ctx.moveTo((w / 10) * i, 0);
+          ctx.lineTo((w / 10) * i, h);
+          ctx.stroke();
+        }
+        for (let j = 1; j < 7; j++) {
+          ctx.beginPath();
+          ctx.moveTo(0, (h / 7) * j);
+          ctx.lineTo(w, (h / 7) * j);
+          ctx.stroke();
+        }
+
+        /* 2. Draw Corridors */
+        function drawPath(pts, color, width, dashed) {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          if (dashed) {
+            ctx.setLineDash([8, 8]);
+            ctx.lineDashOffset = -state.rotorAngle * 14;
+          }
+          ctx.beginPath();
+          pts.forEach((p, idx) => {
+            if (idx === 0) ctx.moveTo(p.x * w, p.y * h);
+            else ctx.lineTo(p.x * w, p.y * h);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /* Green Air Corridor A (or Amber Sheltered Path during Dust Storm) */
+        const activeAirPts = state.weatherStorm ? LANES.airSheltered : LANES.airA;
+        const airColor = state.weatherStorm ? "rgba(245, 158, 11, 0.72)" : "rgba(16, 185, 129, 0.65)";
+        drawPath(activeAirPts, airColor, 6, false);
+        drawPath(activeAirPts, "#ffffff", 1.5, true);
+
+        /* Cyan Freight Lane B */
+        drawPath(LANES.freightB, "rgba(34, 211, 238, 0.55)", 6, false);
+        drawPath(LANES.freightB, "#cffafe", 1.5, true);
+
+        /* Emergency Priority Corridor (Glowing Pulsing Red when Active) */
+        state.pulsePhase += 0.06;
+        if (state.emergencyCase) {
+          const pulseWidth = 9 + Math.sin(state.pulsePhase) * 3;
+          drawPath(LANES.emergency, "rgba(239, 68, 68, 0.35)", pulseWidth + 6, false);
+          drawPath(LANES.emergency, "#ef4444", pulseWidth, false);
+          drawPath(LANES.emergency, "#ffffff", 2, true);
+        } else {
+          drawPath(LANES.emergency, "rgba(239, 68, 68, 0.16)", 3, true);
+        }
+
+        /* 3. Burj Khalifa 3D Isometric Silhouette near Downtown */
+        const bkX = w * 0.53;
+        const bkY = h * 0.41;
+        ctx.save();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(bkX, bkY - 52);
+        ctx.lineTo(bkX + 8, bkY);
+        ctx.lineTo(bkX - 8, bkY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        /* 4. Draw Dubai Hubs */
+        HUBS.forEach((hub) => {
+          const hx = hub.x * w;
+          const hy = hub.y * h;
+          ctx.fillStyle = "#091122";
+          ctx.strokeStyle = hub.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(6, 11, 22, 0.85)";
+          ctx.fillRect(hx + 10, hy - 10, hub.name.length * 6.3 + 10, 18);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "600 11px -apple-system, sans-serif";
+          ctx.fillText(hub.name, hx + 15, hy + 3);
+        });
+
+        /* 5. Update & Draw Moving Drones & Freight Pods */
+        state.rotorAngle += 0.22;
+
+        vehicles.forEach((v) => {
+          if (v.kind === "emergency" && !state.emergencyCase) {
+            return; // Only show emergency responder vehicle when emergency case is active
+          }
+
+          /* Determine if paused by Human Corridor Lock or Emergency Yielding */
+          const isYielding = state.emergencyCase !== null && v.kind === "drone";
+          const isPaused = state.corridorLocked || isYielding;
+
+          if (!isPaused) {
+            v.t += v.speed;
+            if (v.t >= 1) v.t = 0;
+          }
+
+          let pathPts = LANES[v.lane];
+          if (v.kind === "drone" && state.weatherStorm) {
+            pathPts = LANES.airSheltered;
+          }
+
+          const pt = getPointOnPath(pathPts, v.t);
+          v.sx = pt.x * w;
+          v.sy = pt.y * h;
+
+          const isSelected = v.id === state.selectedUnitId;
+          let color = "#10b981";
+          if (v.kind === "pod") color = "#22d3ee";
+          if (v.kind === "emergency") color = "#ef4444";
+          else if (state.corridorLocked) color = "#ef4444";
+          else if (isYielding || state.weatherStorm) color = "#f59e0b";
+
+          /* Selection Highlight Ring */
+          if (isSelected) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(v.sx, v.sy, 16 + Math.sin(state.pulsePhase) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          /* Vehicle Body */
+          ctx.fillStyle = "#070d19";
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(v.sx, v.sy, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (v.kind === "drone" || v.kind === "emergency") {
+            /* Spinning Rotor Cross */
+            ctx.save();
+            ctx.translate(v.sx, v.sy);
+            ctx.rotate(state.rotorAngle);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(6, 0);
+            ctx.moveTo(0, -6);
+            ctx.lineTo(0, 6);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            /* Freight Pod Square Core */
+            ctx.fillStyle = color;
+            ctx.fillRect(v.sx - 4, v.sy - 4, 8, 8);
+          }
+
+          /* Transponder ID Tag */
+          ctx.fillStyle = "#f1f5f9";
+          ctx.font = "700 10px ui-monospace, monospace";
+          ctx.fillText(v.id, v.sx + 12, v.sy + 3);
+        });
+
+        /* 6. Blowing Desert Dust Streaks when Storm Simulation is Active */
+        if (state.weatherStorm) {
+          ctx.save();
+          dustParticles.forEach((p) => {
+            p.x += p.speed;
+            p.y += p.speed * 0.18;
+            if (p.x > 1.05) p.x = -0.05;
+            if (p.y > 1.05) p.y = -0.05;
+
+            ctx.strokeStyle = `rgba(251, 191, 36, ${p.alpha})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(p.x * w, p.y * h);
+            ctx.lineTo((p.x + p.len) * w, (p.y + p.len * 0.15) * h);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        requestAnimationFrame(renderCanvas);
+      }
+
+      /* ----------------------------------------------------------------------
+         UI SYNC & INTERACTION HANDLERS
+         ---------------------------------------------------------------------- */
+      function updateTelemetryDisplay() {
+        const unit = vehicles.find((v) => v.id === state.selectedUnitId) || vehicles[0];
+        document.getElementById("selUnitName").textContent = unit.id;
+        document.getElementById("selUnitAlt").textContent =
+          unit.kind === "drone" && state.weatherStorm ? "65m Sheltered" : unit.alt;
+        document.getElementById("selUnitSpeed").textContent =
+          state.corridorLocked || (state.emergencyCase && unit.kind === "drone") ? "0 km/h (Hold)" : unit.kmh;
+        document.getElementById("selUnitBattery").textContent = unit.bat;
+        document.getElementById("selUnitCargo").textContent = unit.cargo;
+      }
+
+      function updateGlobalStatus() {
+        const dot = document.getElementById("globalStatusDot");
+        const text = document.getElementById("globalStatusText");
+        const feedText = document.getElementById("aiFeedText");
+
+        dot.className = "status-dot";
+
+        if (state.corridorLocked) {
+          dot.classList.add("emergency");
+          text.textContent = "HUMAN OVERRIDE LOCK: Dubai Civil Aviation has paused all autonomous corridors.";
+          feedText.textContent = "MANUAL CORRIDOR LOCK ACTIVE — All drones holding at safe hover buffers.";
+        } else if (state.emergencyCase) {
+          const info = EMERGENCY_CASES[state.emergencyCase];
+          dot.classList.add("emergency");
+          text.textContent = `${info.title} — Priority red corridor cleared (No real calls placed).`;
+          feedText.textContent = `EMERGENCY PREEMPTION (${info.shortLabel}): Commercial drones yielded to priority corridor.`;
+        } else if (state.weatherStorm) {
+          dot.classList.add("warning");
+          text.textContent = "WEATHER ADAPTATION ACTIVE: Dust Advisory 39°C / 48 km/h — Drones shifted to low-altitude sheltered lanes.";
+          feedText.textContent = "DUST STORM REROUTE: Shifted active sky-lanes to 65m sheltered inland corridor.";
+        } else {
+          text.textContent = "NOMINAL OPERATIONS: 6 autonomous drones & freight pods active across Dubai corridors.";
+          feedText.textContent = "Maintaining 180m safe separation buffer across Downtown & Marina sky-lanes.";
+        }
+
+        updateTelemetryDisplay();
+      }
+
+      /* Switch Navigation Views */
+      function switchView(viewName) {
+        state.activeView = viewName;
+        document.querySelectorAll(".nav-tab").forEach((tab) => {
+          tab.classList.toggle("active", tab.getAttribute("data-view") === viewName);
+        });
+        document.querySelectorAll(".view-section").forEach((sec) => {
+          sec.classList.toggle("active", sec.id === `view-${viewName}`);
+        });
+        if (viewName === "command") {
+          resizeCanvas();
+        }
+      }
+
+      /* Activate / Clear Emergency Case (Synced across View 1 & View 2) */
+      function setEmergencyCase(caseKey) {
+        state.emergencyCase = caseKey;
+
+        /* Update View 1 Quick Dispatch Buttons & Banner */
+        document.querySelectorAll(".dispatch-btn").forEach((btn) => {
+          btn.classList.toggle("active-case", btn.getAttribute("data-case") === caseKey);
+        });
+
+        const quickStatus = document.getElementById("quickDispatchStatus");
+        if (caseKey) {
+          const info = EMERGENCY_CASES[caseKey];
+          document.getElementById("quickDispatchTitle").textContent = info.title;
+          document.getElementById("quickDispatchDesc").textContent = info.desc;
+          quickStatus.classList.add("visible");
+          state.selectedUnitId = "RESCUE-998";
+        } else {
+          quickStatus.classList.remove("visible");
+          if (state.selectedUnitId === "RESCUE-998") {
+            state.selectedUnitId = "DRONE-A321";
+          }
+        }
+
+        /* Update View 2 Dedicated Emergency Console */
+        document.querySelectorAll(".incident-card").forEach((card) => {
+          card.classList.toggle("selected", card.getAttribute("data-case") === caseKey);
+        });
+
+        const waveBars = document.getElementById("waveformBars");
+        if (caseKey) {
+          const info = EMERGENCY_CASES[caseKey];
+          document.getElementById("emConsoleHeader").textContent = info.title;
+          document.getElementById("emConsoleBadge").textContent = "SIMULATED ACTIVE";
+          document.getElementById("emConsoleTranscript").textContent = info.desc;
+          document.getElementById("emTimeSavedVal").textContent = info.timeSaved;
+          document.getElementById("emReroutedVal").textContent = info.rerouted;
+          waveBars.classList.add("active");
+        } else {
+          document.getElementById("emConsoleHeader").textContent = "STANDBY — SELECT AN INCIDENT";
+          document.getElementById("emConsoleBadge").textContent = "IDLE";
+          document.getElementById("emConsoleTranscript").textContent =
+            "Tap any emergency scenario card on the left to test automated corridor preemption.";
+          document.getElementById("emTimeSavedVal").textContent = "0.0 min";
+          document.getElementById("emReroutedVal").textContent = "0 units";
+          waveBars.classList.remove("active");
+        }
+
+        updateGlobalStatus();
+      }
+
+      /* Toggle Wind / Dust Storm Simulation */
+      function toggleWeatherStorm() {
+        state.weatherStorm = !state.weatherStorm;
+        const btn = document.getElementById("weatherToggleBtn");
+        const pill = document.getElementById("weatherStatePill");
+        const badge = document.getElementById("weatherBadgeText");
+
+        btn.classList.toggle("active", state.weatherStorm);
+        pill.textContent = state.weatherStorm ? "ACTIVE" : "OFF";
+
+        if (state.weatherStorm) {
+          badge.textContent = "DUST 39°C";
+          badge.style.color = "#fcd34d";
+          document.getElementById("weatherTempWind").textContent = "39°C / 48 km/h";
+          document.getElementById("weatherDustLevel").textContent = "Dust Advisory";
+          document.getElementById("weatherDustLevel").style.color = "#fbbf24";
+          document.getElementById("weatherAltMode").textContent = "Sheltered 65m";
+        } else {
+          badge.textContent = "CLEAR 28°C";
+          badge.style.color = "#10b981";
+          document.getElementById("weatherTempWind").textContent = "28°C / 10 km/h";
+          document.getElementById("weatherDustLevel").textContent = "Clear (24 AQI)";
+          document.getElementById("weatherDustLevel").style.color = "#10b981";
+          document.getElementById("weatherAltMode").textContent = "Standard 120m";
+        }
+
+        updateGlobalStatus();
+      }
+
+      /* Toggle Human-in-the-Loop Corridor Lock */
+      function toggleCorridorLock() {
+        state.corridorLocked = !state.corridorLocked;
+        const btn = document.getElementById("corridorLockBtn");
+        const pill = document.getElementById("lockStatePill");
+
+        btn.classList.toggle("active", state.corridorLocked);
+        pill.textContent = state.corridorLocked ? "LOCKED" : "UNLOCKED";
+        updateGlobalStatus();
+      }
+
+      /* Update Citizen App Neighborhood */
+      function selectCitizenZone(zoneName) {
+        state.citizenZone = zoneName;
+        const data = NEIGHBORHOOD_DATA[zoneName];
+        if (!data) return;
+
+        document.querySelectorAll(".zone-pill").forEach((pill) => {
+          pill.classList.toggle("active", pill.getAttribute("data-zone") === zoneName);
+        });
+
+        document.getElementById("citizenZoneHeading").textContent = zoneName;
+        document.getElementById("citizenNoiseBadge").textContent = data.badge;
+        document.getElementById("citizenDbValue").innerHTML =
+          `${data.db} <span style="font-size:12px; font-weight:500; color:#cbd5e1;">(Ambient Library Quiet)</span>`;
+        document.getElementById("citizenCurfewNote").textContent = data.curfew;
+        document.getElementById("citizenLockerId").textContent = data.locker;
+        document.getElementById("citizenEtaText").textContent = data.eta;
+        document.getElementById("citizenPackageTitle").textContent = data.pkg;
+        document.getElementById("citizenProgressFill").style.width = data.progress;
+        document.getElementById("feedbackZoneSpan").textContent = zoneName;
+        document.getElementById("citizenFeedbackBanner").classList.remove("visible");
+      }
+
+      /* Canvas Tap / Click Selection for Drones & Freight Pods */
+      function handleCanvasTap(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const tapX = clientX - rect.left;
+        const tapY = clientY - rect.top;
+
+        let closest = null;
+        let minDist = 36; // Generous 36px touch radius for iPad fingers
+
+        vehicles.forEach((v) => {
+          if (v.kind === "emergency" && !state.emergencyCase) return;
+          const dist = Math.hypot(v.sx - tapX, v.sy - tapY);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = v;
+          }
+        });
+
+        if (closest) {
+          state.selectedUnitId = closest.id;
+          updateTelemetryDisplay();
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         ATTACH EXPLICIT EVENT LISTENERS (OPTIMIZED FOR IPAD SAFARI)
+         ---------------------------------------------------------------------- */
+      function bindEvents() {
+        /* Top Navigation Tabs */
+        document.querySelectorAll(".nav-tab").forEach((tab) => {
+          tab.addEventListener("click", function () {
+            switchView(this.getAttribute("data-view"));
+          });
+        });
+
+        /* Quick Case Buttons in Command Map */
+        document.querySelectorAll(".dispatch-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            setEmergencyCase(this.getAttribute("data-case"));
+          });
+        });
+
+        /* Incident Cards in Dedicated Emergency Dispatch View */
+        document.querySelectorAll(".incident-card").forEach((card) => {
+          card.addEventListener("click", function () {
+            setEmergencyCase(this.getAttribute("data-case"));
+          });
+        });
+
+        /* Clear / End Emergency Buttons */
+        document.getElementById("quickClearEmergencyBtn").addEventListener("click", function () {
+          setEmergencyCase(null);
+        });
+        document.getElementById("endSimulationBtn").addEventListener("click", function () {
+          setEmergencyCase(null);
+        });
+
+        /* Weather & Corridor Lock Toggles */
+        document.getElementById("weatherToggleBtn").addEventListener("click", toggleWeatherStorm);
+        document.getElementById("corridorLockBtn").addEventListener("click", toggleCorridorLock);
+
+        /* Citizen App Neighborhood Selector & Report Button */
+        document.querySelectorAll(".zone-pill").forEach((pill) => {
+          pill.addEventListener("click", function () {
+            selectCitizenZone(this.getAttribute("data-zone"));
+          });
+        });
+
+        document.getElementById("reportNoiseBtn").addEventListener("click", function () {
+          const banner = document.getElementById("citizenFeedbackBanner");
+          document.getElementById("feedbackZoneSpan").textContent = state.citizenZone;
+          banner.classList.add("visible");
+          document.getElementById("citizenDbValue").innerHTML =
+            `37 dB <span style="font-size:12px; font-weight:500; color:#cbd5e1;">(Quiet Corridor Activated)</span>`;
+        });
+
+        /* Canvas Tap / Pointer Selection */
+        canvas.addEventListener("pointerdown", function (e) {
+          handleCanvasTap(e.clientX, e.clientY);
+        });
+      }
+
+      /* Initialize Application */
+      window.addEventListener("DOMContentLoaded", function () {
+        bindEvents();
+        resizeCanvas();
+        updateTelemetryDisplay();
+        requestAnimationFrame(renderCanvas);
+      });
+    })();
+  </script>
+</body>
+</html>
